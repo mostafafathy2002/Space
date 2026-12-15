@@ -1076,7 +1076,7 @@ footer {
   inset: 0;
   z-index: 60;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: center;
   padding: 16px;
 }
@@ -1172,12 +1172,6 @@ footer {
 
 body.sheet-open {
   overflow: hidden;
-}
-
-@media (min-width: 700px) {
-  .planet-sheet {
-    align-items: center;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
