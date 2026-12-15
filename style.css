@@ -407,7 +407,7 @@ a {
    Motion: load-in and scroll reveal
    ========================================================================== */
 
-.load-item {
+.js .load-item {
   opacity: 0;
   transform: translateY(18px);
 }
@@ -435,7 +435,7 @@ a {
   }
 }
 
-.reveal {
+.js .reveal {
   opacity: 0;
   transform: translateY(26px);
   transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
