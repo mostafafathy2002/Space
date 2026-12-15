@@ -1,0 +1,930 @@
+/* ==========================================================================
+   Solar System — rebuilt stylesheet
+   Layout: mobile-first, real breakpoints, no horizontal overflow.
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --bg: #04050c;
+  --bg-soft: #080b18;
+  --ink: #e9edf7;
+  --muted: #9aa4bf;
+  --gold: #ffcc00;
+  --gold-warm: #ffa63d;
+  --line: rgba(122, 150, 214, 0.16);
+  --card: rgba(12, 17, 34, 0.72);
+  --radius: 18px;
+  --max: 1180px;
+  --nav-h: 64px;
+  --ease: cubic-bezier(0.22, 0.7, 0.24, 1);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  min-height: 100%;
+  font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  color: var(--ink);
+  background-color: var(--bg);
+  background-image: radial-gradient(
+      120% 80% at 50% -10%,
+      #131a3c 0%,
+      rgba(4, 5, 12, 0) 62%
+    ),
+    radial-gradient(70% 50% at 90% 20%, rgba(56, 34, 110, 0.35) 0%, rgba(4, 5, 12, 0) 60%),
+    radial-gradient(60% 45% at 5% 65%, rgba(20, 52, 96, 0.3) 0%, rgba(4, 5, 12, 0) 65%);
+  background-attachment: fixed;
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* Static starfield behind everything, drawn with gradients (no image weight) */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+  background-image: radial-gradient(1.4px 1.4px at 12% 18%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 78% 12%, #dfe8ff 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 42% 62%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 88% 72%, #cfe0ff 50%, transparent 51%),
+    radial-gradient(1.3px 1.3px at 24% 84%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.1px 1.1px at 62% 34%, #eaf1ff 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 8% 46%, #ffffff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 55% 90%, #ffffff 50%, transparent 51%);
+  background-size: 340px 340px, 420px 420px, 520px 520px, 380px 380px, 460px 460px,
+    300px 300px, 560px 560px, 400px 400px;
+  background-repeat: repeat;
+}
+
+img,
+video,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.text-gold {
+  color: var(--gold);
+}
+
+.fw-300 {
+  font-weight: 300;
+}
+
+.fw-700 {
+  font-weight: 700;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 200;
+  padding: 10px 16px;
+  background: var(--gold);
+  color: #111;
+  border-radius: 0 0 10px 0;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+:where(a, button, video):focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* ==========================================================================
+   Navigation
+   ========================================================================== */
+
+.nav-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: var(--nav-h);
+  padding: 8px clamp(16px, 4vw, 48px);
+  background: rgba(4, 5, 12, 0.62);
+  border-bottom: 1px solid transparent;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  transition: background 0.3s ease, border-color 0.3s ease;
+}
+
+.nav-wrap.is-stuck {
+  background: rgba(4, 5, 12, 0.88);
+  border-bottom-color: var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.brand img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.navbar {
+  display: flex;
+}
+
+.nav-list {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1.6vw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-list a {
+  position: relative;
+  display: inline-block;
+  padding: 10px 6px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #e8edf8;
+  white-space: nowrap;
+}
+
+.nav-list a::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 0;
+  height: 2px;
+  background: var(--gold);
+  transform: translateX(-50%);
+  transition: width 0.28s var(--ease);
+}
+
+.nav-list a:hover,
+.nav-list a:focus-visible {
+  color: var(--gold);
+}
+
+.nav-list a:hover::after,
+.nav-list a:focus-visible::after {
+  width: 100%;
+}
+
+.nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.nav-toggle span {
+  display: block;
+  width: 20px;
+  height: 2px;
+  margin: 4px auto;
+  background: var(--ink);
+  border-radius: 2px;
+  transition: transform 0.25s var(--ease), opacity 0.2s ease;
+}
+
+.nav-toggle[aria-expanded="true"] span:nth-child(1) {
+  transform: translateY(6px) rotate(45deg);
+}
+
+.nav-toggle[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+}
+
+.nav-toggle[aria-expanded="true"] span:nth-child(3) {
+  transform: translateY(-6px) rotate(-45deg);
+}
+
+/* ==========================================================================
+   Hero
+   ========================================================================== */
+
+.hero {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding-bottom: clamp(12px, 3vw, 32px);
+  overflow: hidden;
+}
+
+.hero::after {
+  /* soft vignette so the 3D scene melts into the page */
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 22%;
+  background: linear-gradient(to bottom, rgba(4, 5, 12, 0), var(--bg) 92%);
+  pointer-events: none;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  padding: clamp(18px, 5vw, 46px) clamp(16px, 5vw, 48px) 0;
+  text-align: center;
+}
+
+.hero-copy h1 {
+  font-size: clamp(1.6rem, 4.6vw, 3.2rem);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.hero-copy p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: min(58vh, 560px);
+  margin-top: clamp(4px, 1.5vw, 16px);
+}
+
+#solar-canvas {
+  /* absolute so the renderer's buffer size can never feed back into layout */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+#solar-canvas:active {
+  cursor: grabbing;
+}
+
+.stage-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(154, 164, 191, 0.7);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease 0.8s;
+}
+
+.is-ready .stage-hint {
+  opacity: 1;
+}
+
+/* ==========================================================================
+   Motion: load-in and scroll reveal
+   ========================================================================== */
+
+.load-item {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.is-ready .load-item {
+  animation: rise 0.8s var(--ease) forwards;
+  animation-delay: calc(var(--i, 0) * 140ms + 120ms);
+}
+
+.is-ready .stage {
+  animation: fade 1s ease forwards;
+  opacity: 0;
+}
+
+@keyframes rise {
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  to {
+    opacity: 1;
+  }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.75s var(--ease), transform 0.75s var(--ease);
+  transition-delay: calc(var(--i, 0) * 90ms);
+  will-change: opacity, transform;
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* If the module script never runs, nothing should stay hidden */
+html:not(.js) .reveal,
+html:not(.js) .load-item,
+html:not(.js) .stage {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+/* ==========================================================================
+   Sections
+   ========================================================================== */
+
+main {
+  position: relative;
+  z-index: 1;
+}
+
+.planets,
+.galaxies,
+.apollo {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: clamp(56px, 9vw, 110px) clamp(16px, 5vw, 40px) 0;
+}
+
+.section-head {
+  margin-bottom: clamp(24px, 4vw, 40px);
+  text-align: center;
+}
+
+.section-title {
+  font-size: clamp(1.5rem, 3.6vw, 2.3rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.section-sub {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: clamp(0.9rem, 2vw, 1rem);
+}
+
+/* --- Planet cards ------------------------------------------------------- */
+
+.planet-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(16px, 2.4vw, 26px);
+}
+
+.planet-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 22px 50px -32px rgba(0, 0, 0, 0.9);
+  transition: border-color 0.35s ease, transform 0.35s var(--ease),
+    box-shadow 0.35s ease;
+}
+
+.planet-card:hover {
+  border-color: rgba(255, 204, 0, 0.32);
+  transform: translateY(-4px);
+  box-shadow: 0 30px 60px -34px rgba(255, 178, 60, 0.35);
+}
+
+.planet-visual {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  max-height: 300px;
+  background: radial-gradient(
+    circle at 50% 45%,
+    var(--planet-glow, rgba(140, 160, 220, 0.28)) 0%,
+    rgba(6, 8, 18, 0) 68%
+  );
+}
+
+.planet-visual canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.planet-visual.is-live canvas {
+  opacity: 1;
+}
+
+/* CSS stand-in shown before (or without) WebGL */
+.planet-visual::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 58%;
+  aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+      circle at 32% 30%,
+      rgba(255, 255, 255, 0.28) 0%,
+      rgba(255, 255, 255, 0) 42%
+    ),
+    radial-gradient(
+      circle at 68% 74%,
+      rgba(0, 0, 0, 0.6) 0%,
+      rgba(0, 0, 0, 0) 55%
+    ),
+    var(--planet-face, #4a5468);
+  box-shadow: inset -14px -10px 32px rgba(0, 0, 0, 0.6);
+  transition: opacity 0.5s ease;
+}
+
+.planet-visual.is-live::before {
+  opacity: 0;
+}
+
+[data-planet="mercury"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #b9b2a6, #6d6559 62%, #2e2a24);
+  --planet-glow: rgba(190, 180, 160, 0.25);
+}
+
+[data-planet="venus"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #f6e3b0, #d9a95a 60%, #6d4a1c);
+  --planet-glow: rgba(240, 200, 120, 0.28);
+}
+
+[data-planet="earth"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #8fd0ff, #2f6fd0 55%, #10274f);
+  --planet-glow: rgba(90, 160, 255, 0.3);
+}
+
+[data-planet="mars"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #ffb08a, #c2542c 60%, #4a1a0d);
+  --planet-glow: rgba(230, 110, 60, 0.28);
+}
+
+[data-planet="jupiter"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #f4e2c6, #c99a6a 58%, #5d3d24);
+  --planet-glow: rgba(220, 180, 130, 0.26);
+}
+
+[data-planet="saturn"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #f7ecc9, #d5b877 60%, #6b5527);
+  --planet-glow: rgba(230, 205, 140, 0.26);
+}
+
+[data-planet="uranus"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #d9f6ff, #86d3e0 60%, #2c6270);
+  --planet-glow: rgba(140, 225, 240, 0.28);
+}
+
+[data-planet="neptune"] {
+  --planet-face: radial-gradient(circle at 38% 34%, #a7c7ff, #3f6fd8 60%, #152a5e);
+  --planet-glow: rgba(90, 130, 255, 0.3);
+}
+
+.planet-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: clamp(16px, 3vw, 26px);
+}
+
+.planet-body h3 {
+  font-size: clamp(1.1rem, 2.4vw, 1.35rem);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+
+.planet-body p {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.btn {
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 9px 20px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 204, 0, 0.18),
+    rgba(255, 166, 61, 0.12)
+  );
+  border: 1px solid rgba(255, 204, 0, 0.35);
+  border-radius: 999px;
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  color: #1a1200;
+  background: var(--gold);
+  border-color: var(--gold);
+}
+
+/* --- Galaxies ----------------------------------------------------------- */
+
+.galaxies {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(18px, 3vw, 30px);
+}
+
+.galaxy-card {
+  display: grid;
+  grid-template-columns: 1fr;
+  overflow: hidden;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.galaxy-media {
+  position: relative;
+  background: #05060f;
+}
+
+.galaxy-media video {
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+}
+
+.galaxy-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.galaxy-text h2 {
+  font-size: clamp(1.2rem, 2.8vw, 1.6rem);
+  color: #fff;
+}
+
+.galaxy-text p {
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+/* --- Apollo 11 ---------------------------------------------------------- */
+
+.apollo {
+  padding-bottom: clamp(56px, 9vw, 110px);
+}
+
+.space-event {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: clamp(10px, 1.6vw, 16px);
+}
+
+.space-item {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: #05060f;
+}
+
+.space-item img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  transition: transform 0.6s var(--ease);
+}
+
+.space-item:hover img {
+  transform: scale(1.05);
+}
+
+.space-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: clamp(16px, 3vw, 26px);
+  background: linear-gradient(
+    150deg,
+    rgba(255, 204, 0, 0.09),
+    rgba(12, 17, 34, 0.9)
+  );
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+}
+
+.space-info h2 {
+  font-size: clamp(1.2rem, 2.8vw, 1.7rem);
+}
+
+.space-info p {
+  color: var(--muted);
+  font-size: 0.93rem;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+
+footer {
+  position: relative;
+  z-index: 1;
+  padding: clamp(40px, 6vw, 64px) clamp(16px, 5vw, 40px) clamp(56px, 8vw, 80px);
+  border-top: 1px solid var(--line);
+  background: linear-gradient(to bottom, rgba(8, 11, 24, 0.4), rgba(4, 5, 12, 0.95));
+}
+
+.footer-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  max-width: var(--max);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.footer-content h2 {
+  font-size: 1.25rem;
+}
+
+.logo {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.footer-links-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 18px;
+}
+
+.footer-link {
+  position: relative;
+  padding: 4px 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  transition: color 0.25s ease;
+}
+
+.footer-link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 1px;
+  background: var(--gold);
+  transition: width 0.28s var(--ease);
+}
+
+.footer-link:hover {
+  color: var(--gold);
+}
+
+.footer-link:hover::before {
+  width: 100%;
+}
+
+.credits {
+  max-width: 46ch;
+  color: rgba(154, 164, 191, 0.75);
+  font-size: 0.76rem;
+  line-height: 1.55;
+}
+
+.credits a {
+  color: rgba(255, 204, 0, 0.8);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Back to top */
+.up {
+  position: fixed;
+  right: clamp(14px, 3vw, 28px);
+  bottom: clamp(14px, 3vw, 28px);
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: #1a1200;
+  background: var(--gold);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: opacity 0.3s ease, transform 0.3s var(--ease);
+  box-shadow: 0 12px 30px -12px rgba(255, 204, 0, 0.7);
+}
+
+.up.show {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* ==========================================================================
+   Breakpoints
+   ========================================================================== */
+
+@media (min-width: 560px) {
+  .planet-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .space-event {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 820px) {
+  .stage {
+    min-height: min(64vh, 660px);
+  }
+
+  .galaxies {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .galaxy-card {
+    grid-template-rows: auto 1fr;
+  }
+
+  .space-event {
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: minmax(180px, 1fr);
+  }
+
+  .space-info {
+    grid-column: auto;
+    grid-row: span 1;
+  }
+
+  .space-info h2 {
+    font-size: clamp(1.3rem, 1.8vw, 1.6rem);
+  }
+}
+
+@media (min-width: 1024px) {
+  .planet-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .planet-visual {
+    max-height: 320px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .planet-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Collapse the nav into a menu button on small screens */
+@media (max-width: 819px) {
+  .nav-toggle {
+    display: block;
+  }
+
+  .navbar {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: block;
+    padding: 0;
+    background: #060812;
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.35s var(--ease);
+  }
+
+  .nav-wrap.is-open .navbar {
+    max-height: 320px;
+  }
+
+  .nav-list {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 8px 0 14px;
+  }
+
+  .nav-list li {
+    border-top: 1px solid rgba(122, 150, 214, 0.1);
+  }
+
+  .nav-list li:first-child {
+    border-top: 0;
+  }
+
+  .nav-list a {
+    display: block;
+    padding: 13px clamp(16px, 5vw, 24px);
+    font-size: 0.95rem;
+  }
+
+  .nav-list a::after {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .load-item,
+  .is-ready .load-item,
+  .is-ready .stage,
+  .reveal,
+  .reveal.is-visible {
+    opacity: 1;
+    transform: none;
+    animation: none;
+    transition: none;
+  }
+
+  .planet-card:hover {
+    transform: none;
+  }
+
+  .space-item:hover img {
+    transform: none;
+  }
+
+  .stage-hint {
+    opacity: 1;
+  }
+}
