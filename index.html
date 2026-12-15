@@ -12,6 +12,10 @@
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
     <script>
       document.documentElement.classList.add("js");
+      /* If the 3D module never runs, the copy and the illustration still show. */
+      window.setTimeout(function () {
+        if (document.body) document.body.classList.add("is-ready");
+      }, 1500);
     </script>
     <link rel="stylesheet" href="style.css" />
   </head>
