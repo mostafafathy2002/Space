@@ -181,6 +181,75 @@ function mark3dReady() {
 
 
 /* --------------------------------------------------------------------------
+   1c. The in-page planet card: four facts, then the way out to Wikipedia
+   -------------------------------------------------------------------------- */
+
+const sheetEl = document.getElementById("planet-sheet");
+const sheetTitle = document.getElementById("planet-sheet-title");
+const sheetFacts = document.getElementById("planet-facts");
+const sheetLink = document.getElementById("planet-sheet-link");
+const sheetClose = document.getElementById("planet-sheet-close");
+let sheetReturnFocus = null;
+
+function openPlanetSheet(key) {
+  const data = PLANET_FACTS[key];
+  if (!sheetEl || !data) return;
+  const card = document.querySelector('[data-planet-open="' + key + '"]');
+  const wiki = card ? card.getAttribute("href") : "";
+
+  sheetTitle.textContent = data.name;
+  sheetFacts.textContent = "";
+  data.facts.forEach((fact) => {
+    const li = document.createElement("li");
+    li.textContent = fact;
+    sheetFacts.appendChild(li);
+  });
+  if (wiki) {
+    sheetLink.href = wiki;
+    sheetLink.hidden = false;
+  } else {
+    sheetLink.hidden = true;
+  }
+
+  sheetReturnFocus = document.activeElement;
+  sheetEl.hidden = false;
+  document.body.classList.add("sheet-open");
+  requestAnimationFrame(() => sheetEl.classList.add("is-open"));
+  if (sheetClose) sheetClose.focus({ preventScroll: true });
+}
+
+function closePlanetSheet() {
+  if (!sheetEl || sheetEl.hidden) return;
+  sheetEl.classList.remove("is-open");
+  document.body.classList.remove("sheet-open");
+  window.setTimeout(() => {
+    sheetEl.hidden = true;
+  }, 180);
+  if (sheetReturnFocus && sheetReturnFocus.focus) {
+    sheetReturnFocus.focus({ preventScroll: true });
+  }
+}
+
+document.addEventListener("click", (event) => {
+  const closer = event.target.closest("[data-sheet-close], #planet-sheet-close");
+  if (closer) {
+    event.preventDefault();
+    closePlanetSheet();
+    return;
+  }
+  const trigger = event.target.closest("[data-planet-open], .fallback-arm[data-planet]");
+  if (!trigger) return;
+  const key = trigger.dataset.planetOpen || trigger.dataset.planet;
+  if (!PLANET_FACTS[key]) return;
+  event.preventDefault();
+  openPlanetSheet(key);
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closePlanetSheet();
+});
+
+/* --------------------------------------------------------------------------
    2. Shared helpers for the 3D scenes
    -------------------------------------------------------------------------- */
 
@@ -274,6 +343,83 @@ const PLANET_DATA = [
   { key: "uranus", radius: 0.9, orbit: 19.9, speed: 0.045, spin: 0.4, tilt: 1.71, phase: 4.6 },
   { key: "neptune", radius: 0.88, orbit: 22.6, speed: 0.036, spin: 0.42, tilt: 0.49, phase: 0.8 },
 ];
+
+/* Four short facts per planet, one easy line each, for the in-page card. */
+const PLANET_FACTS = {
+  mercury: {
+    name: "Mercury",
+    facts: [
+      "Diameter: 4,879 km, the smallest planet.",
+      "One year there: 88 Earth days.",
+      "One spin on its axis: 59 Earth days.",
+      "Almost no air: 430 C by day, -180 C at night. No moons.",
+    ],
+  },
+  venus: {
+    name: "Venus",
+    facts: [
+      "Diameter: 12,104 km, close to the size of Earth.",
+      "One year there: 225 Earth days.",
+      "One spin: 243 Earth days, and it spins backwards.",
+      "The hottest planet: about 465 C under thick clouds.",
+    ],
+  },
+  earth: {
+    name: "Earth",
+    facts: [
+      "Diameter: 12,742 km.",
+      "One year: 365.25 days.",
+      "One spin: 24 hours.",
+      "The only planet with liquid water on its surface. One moon.",
+    ],
+  },
+  mars: {
+    name: "Mars",
+    facts: [
+      "Diameter: 6,779 km, about half of Earth.",
+      "One year there: 687 Earth days.",
+      "One spin: 24.6 hours, close to an Earth day.",
+      "Two small moons, and the tallest volcano we know of.",
+    ],
+  },
+  jupiter: {
+    name: "Jupiter",
+    facts: [
+      "Diameter: 139,820 km, the largest planet.",
+      "One year there: 11.9 Earth years.",
+      "One spin: 9.9 hours, the fastest of the eight.",
+      "The Great Red Spot is a storm wider than the whole Earth.",
+    ],
+  },
+  saturn: {
+    name: "Saturn",
+    facts: [
+      "Diameter: 116,460 km.",
+      "One year there: 29.4 Earth years.",
+      "One spin: 10.7 hours.",
+      "Its rings are ice and rock, most of them only metres thick.",
+    ],
+  },
+  uranus: {
+    name: "Uranus",
+    facts: [
+      "Diameter: 50,724 km.",
+      "One year there: 84 Earth years.",
+      "One spin: 17.2 hours.",
+      "It is tipped on its side, so it rolls around the Sun.",
+    ],
+  },
+  neptune: {
+    name: "Neptune",
+    facts: [
+      "Diameter: 49,244 km.",
+      "One year there: 165 Earth years.",
+      "One spin: 16 hours.",
+      "The windiest planet: gusts of more than 2,000 km/h.",
+    ],
+  },
+};
+
 
 const SUN_RADIUS = 2.6;
 const HALF_SPAN = 23.6;
@@ -431,6 +577,7 @@ async function initHero(THREE) {
       );
       mesh.position.x = data.orbit;
       mesh.rotation.z = data.tilt;
+      mesh.userData.planetKey = data.key;
       pivot.add(mesh);
 
       if (data.ring) {
@@ -489,6 +636,32 @@ async function initHero(THREE) {
     target.y = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
   };
   stage.addEventListener("pointermove", onPointer, { passive: true });
+
+  /* A tap that does not drag is a click on a planet: open its card. */
+  const raycaster = new THREE.Raycaster();
+  const pointerNdc = new THREE.Vector2();
+  let pressedAt = null;
+  stage.addEventListener("pointerdown", (event) => {
+    pressedAt = { x: event.clientX, y: event.clientY };
+  });
+  stage.addEventListener("pointerup", (event) => {
+    if (!pressedAt) return;
+    const moved = Math.hypot(event.clientX - pressedAt.x, event.clientY - pressedAt.y);
+    pressedAt = null;
+    if (moved > 9) return;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointerNdc.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(pointerNdc, camera);
+    const hits = raycaster.intersectObjects(
+      planets.map((planet) => planet.mesh),
+      false
+    );
+    if (hits.length) openPlanetSheet(hits[0].object.userData.planetKey);
+  });
   stage.addEventListener("pointerleave", () => {
     target.x = 0;
     target.y = 0;
@@ -499,16 +672,32 @@ async function initHero(THREE) {
   let elapsed = 0;
   let running = false;
 
+  /* Opening: the Sun grows first, then the planets arrive one after another,
+     and the camera settles into place over the same two seconds. */
+  const INTRO = 2.1;
+  const introStart = performance.now();
+  let intro = 0;
+  const easeOut = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+  const glowBase = glow.scale.x;
+
   function frame() {
     const delta = Math.min(clock.getDelta(), 0.06);
     elapsed += delta * (reduceMotion ? 0.4 : 1);
+    intro = Math.min(INTRO, (performance.now() - introStart) / 1000);
+
+    const sunT = easeOut(intro / 0.75);
+    sun.scale.setScalar(0.2 + 0.8 * sunT);
+    glow.scale.setScalar(glowBase * (0.45 + 0.55 * sunT));
 
     sun.rotation.y += delta * 0.07;
     stars.rotation.y += delta * 0.005;
 
-    planets.forEach((planet) => {
+    planets.forEach((planet, index) => {
       planet.pivot.rotation.y = -(elapsed * planet.speed + planet.phase);
       planet.mesh.rotation.y += delta * planet.spin;
+      const arrive = easeOut((intro - (0.3 + index * 0.14)) / 0.6);
+      planet.mesh.visible = arrive > 0.02;
+      planet.mesh.scale.setScalar(arrive > 0.02 ? arrive : 0.02);
     });
 
     pointer.x += (target.x - pointer.x) * 0.05;
@@ -516,10 +705,11 @@ async function initHero(THREE) {
     basePosition.copy(camera.position);
     const azimuth = pointer.x * 0.18;
     const lift = pointer.y * 0.12;
+    const settle = 1 + 0.26 * (1 - easeOut(intro / 1.7));
     camera.position.set(
-      Math.sin(azimuth) * basePosition.z,
-      basePosition.y + lift * basePosition.y * 0.35,
-      Math.cos(azimuth) * basePosition.z
+      Math.sin(azimuth) * basePosition.z * settle,
+      (basePosition.y + lift * basePosition.y * 0.35) * settle,
+      Math.cos(azimuth) * basePosition.z * settle
     );
     camera.lookAt(0, 0, 0);
 
