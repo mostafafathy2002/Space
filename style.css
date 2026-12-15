@@ -1185,3 +1185,41 @@ body.sheet-open {
     transition: none;
   }
 }
+
+/* ==========================================================================
+   Pressing things: no blue tap flash, a real pressed state instead
+   ========================================================================== */
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A finger or a mouse leaves no ring; a keyboard still gets one. */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+[tabindex]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+.btn {
+  transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease,
+    transform 0.12s ease, filter 0.12s ease;
+}
+
+.nav-list a,
+.nav-toggle,
+.up,
+.planet-sheet-close,
+.planet-sheet-link {
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.btn:active,
+.nav-list a:active,
+.nav-toggle:active,
+.planet-sheet-close:active,
+.planet-sheet-link:active,
+.up.show:active {
+  transform: translateY(1px) scale(0.97);
+  filter: brightness(1.2);
+}
