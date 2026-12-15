@@ -71,13 +71,317 @@
         </p>
       </div>
 
-      <div class="stage">
+      <div class="stage" id="stage">
+        <!--
+          Painted on first paint, before any JavaScript runs, and kept on screen
+          until the 3D scene reports its first frame. It is also what stays when
+          WebGL is missing, so this area can never be an empty block.
+        -->
+        <svg
+          class="stage-fallback"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Illustration of the Sun at the centre of the Solar System with the eight planets on their orbits"
+        >
+          <defs>
+            <radialGradient id="fb-sun-glow">
+              <stop offset="0%" stop-color="#fff6d6" stop-opacity="0.95" />
+              <stop offset="22%" stop-color="#ffc75e" stop-opacity="0.55" />
+              <stop offset="50%" stop-color="#ff922e" stop-opacity="0.2" />
+              <stop offset="100%" stop-color="#ff7814" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="fb-shade">
+              <stop offset="52%" stop-color="#000" stop-opacity="0" />
+              <stop offset="100%" stop-color="#000" stop-opacity="0.6" />
+            </radialGradient>
+            <pattern
+              id="fb-sun"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/sun.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-mercury"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/mercury.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-venus"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/venus.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-earth"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/earth.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-mars"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/mars.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-jupiter"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/jupiter.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-saturn"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/saturn.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-uranus"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/uranus.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+            <pattern
+              id="fb-neptune"
+              width="1"
+              height="1"
+              patternContentUnits="objectBoundingBox"
+            >
+              <image
+                href="assets/textures/small/neptune.jpg"
+                width="1"
+                height="1"
+                preserveAspectRatio="xMidYMid slice"
+              />
+            </pattern>
+          </defs>
+
+          <g class="fallback-orbits">
+            <circle cx="50" cy="50" r="12" />
+            <circle cx="50" cy="50" r="16.5" />
+            <circle cx="50" cy="50" r="21" />
+            <circle cx="50" cy="50" r="25.5" />
+            <circle cx="50" cy="50" r="31" />
+            <circle cx="50" cy="50" r="36.5" />
+            <circle cx="50" cy="50" r="41.5" />
+            <circle cx="50" cy="50" r="46.5" />
+          </g>
+
+          <circle cx="50" cy="50" r="19" fill="url(#fb-sun-glow)" />
+          <circle cx="50" cy="50" r="6.2" fill="url(#fb-sun)" />
+          <circle cx="50" cy="50" r="6.2" fill="url(#fb-shade)" />
+
+          <g class="fallback-arm" transform="rotate(20 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="12s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(62 50)">
+              <circle r="1.15" fill="url(#fb-mercury)" />
+              <circle r="1.15" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(155 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="18s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(66.5 50)">
+              <circle r="1.45" fill="url(#fb-venus)" />
+              <circle r="1.45" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(260 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="24s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(71 50)">
+              <circle r="1.55" fill="url(#fb-earth)" />
+              <circle r="1.55" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(75 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="31s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(75.5 50)">
+              <circle r="1.3" fill="url(#fb-mars)" />
+              <circle r="1.3" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(205 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="46s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(81 50)">
+              <circle r="2.75" fill="url(#fb-jupiter)" />
+              <circle r="2.75" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(320 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="58s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(86.5 50)">
+              <ellipse
+                rx="3.91"
+                ry="1.26"
+                fill="none"
+                stroke="#e8dcc0"
+                stroke-opacity="0.5"
+                stroke-width="0.6"
+                transform="rotate(-16)"
+              />
+              <circle r="2.3" fill="url(#fb-saturn)" />
+              <circle r="2.3" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(40 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="70s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(91.5 50)">
+              <circle r="1.95" fill="url(#fb-uranus)" />
+              <circle r="1.95" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+
+          <g class="fallback-arm" transform="rotate(180 50 50)">
+            <g>
+              <animateTransform
+                attributeName="transform"
+                type="rotate"
+                from="0 50 50"
+                to="-360 50 50"
+                dur="84s"
+                repeatCount="indefinite"
+              />
+              <g transform="translate(96.5 50)">
+              <circle r="1.85" fill="url(#fb-neptune)" />
+              <circle r="1.85" fill="url(#fb-shade)" />
+              </g>
+            </g>
+          </g>
+        </svg>
+
         <canvas
           id="solar-canvas"
           role="img"
           aria-label="3D scene of the Sun spinning in place with the eight planets orbiting around it"
         ></canvas>
         <p class="stage-hint">Drag to tilt the view</p>
+        <p class="stage-note" id="stage-note" hidden></p>
       </div>
     </header>
     <!-- End Header -->
@@ -88,13 +392,22 @@
         <div class="section-head">
           <h2 class="section-title reveal">The Eight Planets</h2>
           <p class="section-sub reveal">
-            Every planet below is a live 3D model, not a flat picture.
+            Each planet below is rendered from its real surface map.
           </p>
         </div>
 
         <div class="planet-grid">
           <article class="planet-card reveal" id="planet1">
             <div class="planet-visual" data-planet="mercury">
+              <img
+                class="planet-still"
+                src="assets/textures/small/mercury.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="mercury"></canvas>
             </div>
             <div class="planet-body">
@@ -117,6 +430,15 @@
 
           <article class="planet-card reveal" id="planet2">
             <div class="planet-visual" data-planet="venus">
+              <img
+                class="planet-still"
+                src="assets/textures/small/venus.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="venus"></canvas>
             </div>
             <div class="planet-body">
@@ -139,6 +461,15 @@
 
           <article class="planet-card reveal" id="planet3">
             <div class="planet-visual" data-planet="earth">
+              <img
+                class="planet-still"
+                src="assets/textures/small/earth.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="earth"></canvas>
             </div>
             <div class="planet-body">
@@ -164,6 +495,15 @@
 
           <article class="planet-card reveal" id="planet4">
             <div class="planet-visual" data-planet="mars">
+              <img
+                class="planet-still"
+                src="assets/textures/small/mars.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="mars"></canvas>
             </div>
             <div class="planet-body">
@@ -186,6 +526,15 @@
 
           <article class="planet-card reveal" id="planet5">
             <div class="planet-visual" data-planet="jupiter">
+              <img
+                class="planet-still"
+                src="assets/textures/small/jupiter.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="jupiter"></canvas>
             </div>
             <div class="planet-body">
@@ -208,6 +557,15 @@
 
           <article class="planet-card reveal" id="planet6">
             <div class="planet-visual" data-planet="saturn">
+              <img
+                class="planet-still"
+                src="assets/textures/small/saturn.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="saturn"></canvas>
             </div>
             <div class="planet-body">
@@ -231,6 +589,15 @@
 
           <article class="planet-card reveal" id="planet7">
             <div class="planet-visual" data-planet="uranus">
+              <img
+                class="planet-still"
+                src="assets/textures/small/uranus.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="uranus"></canvas>
             </div>
             <div class="planet-body">
@@ -254,6 +621,15 @@
 
           <article class="planet-card reveal" id="planet8">
             <div class="planet-visual" data-planet="neptune">
+              <img
+                class="planet-still"
+                src="assets/textures/small/neptune.jpg"
+                alt=""
+                width="300"
+                height="300"
+                loading="lazy"
+                decoding="async"
+              />
               <canvas data-planet-canvas="neptune"></canvas>
             </div>
             <div class="planet-body">

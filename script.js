@@ -110,6 +110,79 @@ if ("IntersectionObserver" in window && !reduceMotion) {
 requestAnimationFrame(() => document.body.classList.add("is-ready"));
 
 /* --------------------------------------------------------------------------
+   1b. 3D support: decide up front, and keep a designed page either way
+   -------------------------------------------------------------------------- */
+
+const stageEl = document.getElementById("stage");
+const stageNote = document.getElementById("stage-note");
+
+/* ?no3d=1 or #no3d forces the illustrated view. It is the same code path the
+   WebGL check takes, and it is what a device without WebGL gets. */
+const forceIllustration = /[?&#]no3d(=1)?(&|#|$)/.test(
+  window.location.search + window.location.hash
+);
+
+function supportsWebGL() {
+  if (forceIllustration) return false;
+  try {
+    const probe = document.createElement("canvas");
+    const gl =
+      probe.getContext("webgl2") ||
+      probe.getContext("webgl") ||
+      probe.getContext("experimental-webgl");
+    if (!gl) return false;
+    const lose = gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext();
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+/* Stops the illustrated orbits once they are hidden behind the 3D scene. */
+function stopFallbackMotion() {
+  document
+    .querySelectorAll(".stage-fallback animateTransform")
+    .forEach((node) => node.remove());
+}
+
+/* The illustrated Solar System is already painted by the time this runs; this
+   only labels it and removes the 3D canvas so nothing empty can show. */
+function useFallback(reason) {
+  if (stageEl) {
+    stageEl.classList.remove("has-3d");
+    stageEl.classList.add("no-3d");
+    stageEl.dataset.fallback = reason;
+  }
+  document
+    .querySelectorAll(".planet-visual")
+    .forEach((el) => el.classList.remove("is-live"));
+  if (stageNote) {
+    stageNote.textContent =
+      reason === "unsupported"
+        ? "3D is not available on this device, so this is an illustrated view."
+        : "The 3D view could not start here, so this is an illustrated view.";
+    stageNote.hidden = false;
+  }
+  stopFallbackMotion();
+}
+
+/* Called once the scene has actually drawn a frame, never before. */
+function mark3dReady() {
+  if (stageEl) {
+    stageEl.classList.remove("no-3d");
+    stageEl.classList.add("has-3d");
+  }
+  if (stageNote) {
+    stageNote.hidden = true;
+    stageNote.textContent = "";
+  }
+  stopFallbackMotion();
+}
+
+if (reduceMotion) stopFallbackMotion();
+
+/* --------------------------------------------------------------------------
    2. Shared helpers for the 3D scenes
    -------------------------------------------------------------------------- */
 
@@ -222,8 +295,23 @@ async function initHero(THREE) {
     });
   } catch (error) {
     console.warn("WebGL unavailable for the hero scene", error);
+    useFallback("unsupported");
     return;
   }
+
+  let drewFrame = false;
+  const reportReady = () => {
+    if (drewFrame) return;
+    drewFrame = true;
+    mark3dReady();
+  };
+
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    console.warn("The hero 3D context was lost; switching to the illustration");
+    stop();
+    useFallback("lost");
+  });
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
@@ -387,6 +475,7 @@ async function initHero(THREE) {
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     renderer.render(scene, camera);
+    reportReady();
   }
 
   resize();
@@ -437,6 +526,7 @@ async function initHero(THREE) {
     camera.lookAt(0, 0, 0);
 
     renderer.render(scene, camera);
+    reportReady();
   }
 
   function start() {
@@ -599,11 +689,19 @@ async function initCards(THREE) {
    -------------------------------------------------------------------------- */
 
 async function boot() {
+  /* No WebGL: keep the illustrated Solar System that is already on screen and
+     skip downloading the 3D engine entirely. */
+  if (!supportsWebGL()) {
+    useFallback("unsupported");
+    return;
+  }
+
   let THREE;
   try {
     THREE = await import("./assets/js/three.module.min.js");
   } catch (error) {
-    console.warn("three.js could not be loaded; falling back to the static look", error);
+    console.warn("three.js could not be loaded; keeping the illustration", error);
+    useFallback("error");
     return;
   }
 
@@ -611,6 +709,7 @@ async function boot() {
     await initHero(THREE);
   } catch (error) {
     console.warn("The hero scene failed to start", error);
+    useFallback("error");
   }
 
   try {
