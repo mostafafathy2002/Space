@@ -318,6 +318,323 @@ async function initHero(THREE) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 900);
 
+   Solar System — interactions and 3D scenes
+   ========================================================================== */
+
+const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const narrowScreen = () => window.matchMedia("(max-width: 819px)").matches;
+
+/* --------------------------------------------------------------------------
+   1. Page chrome: nav menu, scroll state, back-to-top, scroll reveals
+   -------------------------------------------------------------------------- */
+
+const navWrap = document.getElementById("navbar");
+const navToggle = document.getElementById("nav-toggle");
+const navList = document.getElementById("nav-list");
+const toTop = document.getElementById("to-top");
+
+function closeNav() {
+  if (!navWrap) return;
+  navWrap.classList.remove("is-open");
+  navToggle?.setAttribute("aria-expanded", "false");
+  navToggle?.setAttribute("aria-label", "Open menu");
+}
+
+navToggle?.addEventListener("click", () => {
+  const open = navWrap.classList.toggle("is-open");
+  navToggle.setAttribute("aria-expanded", String(open));
+  navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+});
+
+navList?.addEventListener("click", (event) => {
+  if (event.target.closest("a")) closeNav();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeNav();
+});
+
+window.addEventListener("resize", () => {
+  if (!narrowScreen()) closeNav();
+});
+
+function onScroll() {
+  const y = window.scrollY || 0;
+  navWrap?.classList.toggle("is-stuck", y > 8);
+  toTop?.classList.toggle("show", y > 600);
+}
+
+window.addEventListener("scroll", onScroll, { passive: true });
+onScroll();
+
+toTop?.addEventListener("click", () => {
+  window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+});
+
+/* Stagger the reveal delay per group of siblings */
+const revealEls = Array.from(document.querySelectorAll(".reveal"));
+const seen = new Map();
+revealEls.forEach((el) => {
+  const parent = el.parentElement;
+  const index = seen.get(parent) || 0;
+  el.style.setProperty("--i", String(Math.min(index, 5)));
+  seen.set(parent, index + 1);
+});
+
+const pendingReveals = new Set(revealEls);
+
+function reveal(el) {
+  el.classList.add("is-visible");
+  pendingReveals.delete(el);
+}
+
+if ("IntersectionObserver" in window && !reduceMotion) {
+  const revealObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          reveal(entry.target);
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: "0px 0px -6% 0px" }
+  );
+  revealEls.forEach((el) => revealObserver.observe(el));
+
+  /* Safety net for fast or programmatic jumps: anything already on screen
+     is shown even if the observer callback was skipped. */
+  let sweepQueued = false;
+  const sweep = () => {
+    sweepQueued = false;
+    const limit = window.innerHeight * 0.94;
+    pendingReveals.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < limit && rect.bottom > 0) reveal(el);
+    });
+  };
+  const queueSweep = () => {
+    if (sweepQueued || pendingReveals.size === 0) return;
+    sweepQueued = true;
+    requestAnimationFrame(sweep);
+  };
+  window.addEventListener("scroll", queueSweep, { passive: true });
+  window.addEventListener("resize", queueSweep);
+  window.addEventListener("load", queueSweep);
+  queueSweep();
+} else {
+  revealEls.forEach((el) => el.classList.add("is-visible"));
+}
+
+requestAnimationFrame(() => document.body.classList.add("is-ready"));
+
+/* --------------------------------------------------------------------------
+   1b. 3D support: decide up front, and keep a designed page either way
+   -------------------------------------------------------------------------- */
+
+const stageEl = document.getElementById("stage");
+const stageNote = document.getElementById("stage-note");
+
+/* ?no3d=1 or #no3d forces the illustrated view. It is the same code path the
+   WebGL check takes, and it is what a device without WebGL gets. */
+const forceIllustration = /[?&#]no3d(=1)?(&|#|$)/.test(
+  window.location.search + window.location.hash
+);
+
+function supportsWebGL() {
+  if (forceIllustration) return false;
+  try {
+    const probe = document.createElement("canvas");
+    const gl =
+      probe.getContext("webgl2") ||
+      probe.getContext("webgl") ||
+      probe.getContext("experimental-webgl");
+    if (!gl) return false;
+    const lose = gl.getExtension("WEBGL_lose_context");
+    if (lose) lose.loseContext();
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+/* Stops the illustrated orbits once they are hidden behind the 3D scene. */
+function stopFallbackMotion() {
+  document
+    .querySelectorAll(".stage-fallback animateTransform")
+    .forEach((node) => node.remove());
+}
+
+/* The illustrated Solar System is already painted by the time this runs; this
+   only labels it and removes the 3D canvas so nothing empty can show. */
+function useFallback(reason) {
+  if (stageEl) {
+    stageEl.classList.remove("has-3d");
+    stageEl.classList.add("no-3d");
+    stageEl.dataset.fallback = reason;
+  }
+  document
+    .querySelectorAll(".planet-visual")
+    .forEach((el) => el.classList.remove("is-live"));
+  if (stageNote) {
+    stageNote.textContent =
+      reason === "unsupported"
+        ? "3D is not available on this device, so this is an illustrated view."
+        : "The 3D view could not start here, so this is an illustrated view.";
+    stageNote.hidden = false;
+  }
+}
+
+/* Called once the scene has actually drawn a frame, never before. */
+function mark3dReady() {
+  if (stageEl) {
+    stageEl.classList.remove("no-3d");
+    stageEl.classList.add("has-3d");
+  }
+  if (stageNote) {
+    stageNote.hidden = true;
+    stageNote.textContent = "";
+  }
+  stopFallbackMotion();
+}
+
+
+/* --------------------------------------------------------------------------
+   2. Shared helpers for the 3D scenes
+   -------------------------------------------------------------------------- */
+
+const TEXTURES = [
+  "mercury",
+  "venus",
+  "earth",
+  "mars",
+  "jupiter",
+  "saturn",
+  "uranus",
+  "neptune",
+  "sun",
+];
+
+const textureUrl = (key) =>
+  `assets/textures/${narrowScreen() || window.devicePixelRatio < 1.5 ? "small/" : ""}${key}.jpg`;
+
+function ringTexture(THREE) {
+  const size = 512;
+  const radius = size / 2;
+  const inner = 0.62;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, size, size);
+
+  const steps = 420;
+  const band = (radius * (1 - inner)) / steps + 1.4;
+
+  for (let i = 0; i < steps; i += 1) {
+    const f = inner + (1 - inner) * (i / steps);
+    const n =
+      Math.sin(f * 92) * 0.5 + Math.sin(f * 31 + 1.2) * 0.34 + Math.sin(f * 187) * 0.16;
+    let alpha = Math.max(0, Math.min(1, 0.5 + n * 0.5));
+    if (f > 0.855 && f < 0.895) alpha *= 0.1; // Cassini-style division
+    if (f < inner + 0.02) alpha *= 0.35;
+    const shade = Math.round(206 + n * 40);
+    ctx.strokeStyle = `rgba(${shade}, ${Math.round(shade * 0.94)}, ${Math.round(
+      shade * 0.8
+    )}, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = band;
+    ctx.beginPath();
+    ctx.arc(radius, radius, f * radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 2;
+  return texture;
+}
+
+function glowTexture(THREE) {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  g.addColorStop(0, "rgba(255, 246, 214, 0.95)");
+  g.addColorStop(0.22, "rgba(255, 199, 94, 0.55)");
+  g.addColorStop(0.5, "rgba(255, 146, 46, 0.2)");
+  g.addColorStop(1, "rgba(255, 120, 20, 0)");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/* --------------------------------------------------------------------------
+   3. The hero: Sun spinning in place, eight planets orbiting it
+   -------------------------------------------------------------------------- */
+
+const PLANET_DATA = [
+  { key: "mercury", radius: 0.42, orbit: 4.6, speed: 0.34, spin: 0.22, tilt: 0.002, phase: 0.4 },
+  { key: "venus", radius: 0.64, orbit: 6.1, speed: 0.25, spin: 0.12, tilt: 0.05, phase: 2.1 },
+  { key: "earth", radius: 0.68, orbit: 7.8, speed: 0.2, spin: 0.32, tilt: 0.41, phase: 3.9 },
+  { key: "mars", radius: 0.52, orbit: 9.5, speed: 0.16, spin: 0.3, tilt: 0.44, phase: 5.4 },
+  { key: "jupiter", radius: 1.72, orbit: 13.1, speed: 0.086, spin: 0.6, tilt: 0.05, phase: 1.1 },
+  {
+    key: "saturn",
+    radius: 1.42,
+    orbit: 16.8,
+    speed: 0.064,
+    spin: 0.55,
+    tilt: 0.47,
+    phase: 2.9,
+    ring: [1.75, 2.65],
+  },
+  { key: "uranus", radius: 0.9, orbit: 19.9, speed: 0.045, spin: 0.4, tilt: 1.71, phase: 4.6 },
+  { key: "neptune", radius: 0.88, orbit: 22.6, speed: 0.036, spin: 0.42, tilt: 0.49, phase: 0.8 },
+];
+
+const SUN_RADIUS = 2.6;
+const HALF_SPAN = 23.6;
+
+async function initHero(THREE) {
+  const canvas = document.getElementById("solar-canvas");
+  const stage = canvas?.parentElement;
+  if (!canvas || !stage) return;
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      alpha: true,
+      powerPreference: "high-performance",
+    });
+  } catch (error) {
+    console.warn("WebGL unavailable for the hero scene", error);
+    useFallback("unsupported");
+    return;
+  }
+
+  let drewFrame = false;
+  const reportReady = () => {
+    if (drewFrame) return;
+    drewFrame = true;
+    mark3dReady();
+  };
+
+  canvas.addEventListener("webglcontextlost", (event) => {
+    event.preventDefault();
+    console.warn("The hero 3D context was lost; switching to the illustration");
+    stop();
+    useFallback("lost");
+  });
+
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 900);
+
   const loader = new THREE.TextureLoader();
   const loadTexture = (key) =>
     new Promise((resolve) => {
@@ -503,7 +820,7 @@ async function initHero(THREE) {
 
   function frame() {
     const delta = Math.min(clock.getDelta(), 0.06);
-    if (!reduceMotion) elapsed += delta;
+    elapsed += delta * (reduceMotion ? 0.4 : 1);
 
     sun.rotation.y += delta * 0.07;
     stars.rotation.y += delta * 0.005;
