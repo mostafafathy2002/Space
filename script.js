@@ -115,6 +115,8 @@ requestAnimationFrame(() => document.body.classList.add("is-ready"));
 
 const stageEl = document.getElementById("stage");
 const stageNote = document.getElementById("stage-note");
+/* Set once the illustrated orbits are running, so 3D can stop them. */
+let illustrationStopper = null;
 
 /* ?no3d=1 or #no3d forces the illustrated view. It is the same code path the
    WebGL check takes, and it is what a device without WebGL gets. */
@@ -177,6 +179,7 @@ function mark3dReady() {
     stageNote.textContent = "";
   }
   stopFallbackMotion();
+  if (illustrationStopper) illustrationStopper();
 }
 
 
@@ -248,6 +251,72 @@ document.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") closePlanetSheet();
 });
+
+/* --------------------------------------------------------------------------
+   1d. The illustrated orbits, driven from here so they always turn
+   -------------------------------------------------------------------------- */
+
+function startIllustrationMotion() {
+  const arms = Array.from(
+    document.querySelectorAll(".stage-fallback .fallback-arm")
+  );
+  if (!arms.length) return null;
+
+  /* Each arm keeps its own pace, taken from the SVG before the SVG's own
+     animation elements are removed: one clock, one source of truth. */
+  const speeds = arms.map((arm) => {
+    const node = arm.querySelector("animateTransform");
+    const duration = node ? parseFloat(node.getAttribute("dur")) : 24;
+    return 360 / (duration > 0 ? duration : 24);
+  });
+  arms.forEach((arm) => {
+    arm.querySelectorAll("animateTransform").forEach((node) => node.remove());
+  });
+
+  const stage = document.getElementById("stage");
+  let startedAt = null;
+  let running = false;
+  let rafId = 0;
+
+  const frame = (now) => {
+    if (startedAt === null) startedAt = now;
+    const seconds = ((now - startedAt) / 1000) * (reduceMotion ? 0.4 : 1);
+    arms.forEach((arm, index) => {
+      const spin = arm.firstElementChild;
+      if (!spin) return;
+      const angle = (-seconds * speeds[index]).toFixed(3);
+      spin.setAttribute("transform", "rotate(" + angle + " 50 50)");
+    });
+    rafId = requestAnimationFrame(frame);
+  };
+
+  const start = () => {
+    if (running) return;
+    running = true;
+    rafId = requestAnimationFrame(frame);
+  };
+  const stop = () => {
+    if (!running) return;
+    running = false;
+    cancelAnimationFrame(rafId);
+  };
+
+  if ("IntersectionObserver" in window && stage) {
+    new IntersectionObserver(
+      (entries) => entries.forEach((entry) => (entry.isIntersecting ? start() : stop())),
+      { threshold: 0 }
+    ).observe(stage);
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else start();
+  });
+
+  start();
+  return stop;
+}
+
+illustrationStopper = startIllustrationMotion();
 
 /* --------------------------------------------------------------------------
    2. Shared helpers for the 3D scenes
